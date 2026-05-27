@@ -1,6 +1,10 @@
 # llv
 
-Local log viewer for Rails `development.log`. Tails the file, groups lines by request (or background job), and shows them in a master/detail view — browser by default, or a Charm-Ruby TUI.
+Rails has ~"beautiful"~ trashy noisy unreadable garbage logs that it vomits uselessly into your terminal. We can do better.
+
+Local log viewer for Rails `development.log`. Tails the file, groups lines by request (or background job), and shows them in a master/detail view — browser by default, or a TUI.
+
+This is vide-coded because solving this years-old frustration now only takes 30mins between other work. Feel free to enhance it.
 
 ## Setup
 
@@ -12,10 +16,16 @@ config.log_tags = [:request_id]
 
 ActiveJob lines already carry their own tags, no change needed for those.
 
-Then install this gem:
+Install `llv` globally — it's a standalone CLI, not something you bundle into your app. Once published to RubyGems:
 
 ```sh
-bundle install
+gem install llv
+```
+
+In the meantime, from a clone of this repo:
+
+```sh
+bundle install && rake install
 ```
 
 ## Run
@@ -23,24 +33,26 @@ bundle install
 Browser UI (default):
 
 ```sh
-bundle exec llv path/to/development.log
+llv path/to/development.log
 # opens http://127.0.0.1:9292
 ```
 
 Terminal UI:
 
 ```sh
-bundle exec llv --tui path/to/development.log
+llv --tui path/to/development.log
 ```
 
 Useful flags:
 
-- `--from-start` — replay the whole file rather than tail from EOF.
+- `--tail` — only show lines appended after launch. By default `llv` replays the whole file first so you see existing requests too.
 - `--limit N` — keep at most N items in memory (default 500).
 - `--port`, `--host` — change the web server bind.
 - `--no-open` — don't auto-launch the browser.
 
 ## TUI keys
+
+I don't use many terminal apps so please contribute enhancements to make it behave more as you'd expect.
 
 The TUI is a two-pane master/detail with one focused pane at a time. Cursor keys and the vi-style `hjkl` both work.
 

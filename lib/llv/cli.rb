@@ -8,7 +8,9 @@ module Llv
       port: 9292,
       host: "127.0.0.1",
       limit: 500,
-      from_start: false,
+      # Replay the whole file by default — when you launch llv you almost
+      # always want to see what's already there. Pass --tail to opt out.
+      from_start: true,
       tui: false,
       open_browser: true
     }.freeze
@@ -71,7 +73,8 @@ module Llv
       OptionParser.new do |o|
         o.banner = "usage: llv [options] PATH/TO/development.log"
         o.on("--tui", "Use the terminal UI instead of the browser") { @options[:tui] = true }
-        o.on("--from-start", "Replay the entire log file (default: tail from end)") { @options[:from_start] = true }
+        o.on("--tail", "Only show lines appended after launch (default: replay the whole file first)") { @options[:from_start] = false }
+        o.on("--from-start", "Replay the entire log file (this is the default)") { @options[:from_start] = true }
         o.on("--limit N", Integer, "Max number of items to keep in memory (default: 500)") { |n| @options[:limit] = n }
         o.on("--port PORT", Integer, "Web server port (default: 9292)") { |p| @options[:port] = p }
         o.on("--host HOST", "Web server host (default: 127.0.0.1)") { |h| @options[:host] = h }
