@@ -48,6 +48,21 @@ module Llv
       HelpStyle        = Lipgloss::Style.new.foreground("#7b8190").italic(true)
       DividerStyle     = Lipgloss::Style.new.foreground("#262b3a")
 
+      VerbStyles = {
+        "GET"     => Lipgloss::Style.new.foreground("#6fcf97"),
+        "POST"    => Lipgloss::Style.new.foreground("#6cbcff"),
+        "PUT"     => Lipgloss::Style.new.foreground("#f2c14e"),
+        "PATCH"   => Lipgloss::Style.new.foreground("#f2c14e"),
+        "DELETE"  => Lipgloss::Style.new.foreground("#ef6c6c"),
+        "HEAD"    => Lipgloss::Style.new.foreground("#7b8190"),
+        "OPTIONS" => Lipgloss::Style.new.foreground("#7b8190")
+      }.freeze
+
+      StatusOkStyle    = Lipgloss::Style.new.foreground("#6fcf97").bold(true)
+      StatusRedirStyle = Lipgloss::Style.new.foreground("#56b6c2")
+      StatusWarnStyle  = Lipgloss::Style.new.foreground("#f2c14e")
+      StatusErrStyle   = Lipgloss::Style.new.foreground("#ef6c6c").bold(true)
+
       def initialize(store:)
         @store = store
         @order = []
@@ -336,12 +351,12 @@ module Llv
 
         active = (id == @selected)
         glyph = KIND_GLYPHS[summary[:kind]] || "?"
-        status = format_status(summary)
-        duration = format_duration(summary[:duration_ms])
-        title = (summary[:title] || id).to_s
+        status_text = format_status(summary)
+        duration_text = format_duration(summary[:duration_ms])
+        title_raw = (summary[:title] || id).to_s
 
-        meta = [status, duration].compact.reject(&:empty?).join(" ")
-        meta_segment = meta.empty? ? "" : " #{meta}"
+        meta_parts = [status_text, duration_text].reject(&:empty?)
+        meta_plain = meta_parts.empty? ? "" : " #{meta_parts.join(" ")}"
 
         # The first column is a 1-char focus marker (full block on the active
         # row, nothing on the rest). The remaining list_width - 1 chars are the
@@ -351,15 +366,61 @@ module Llv
         marker = active ? RowActiveMarker.render(marker_glyph) : RowInactiveMarker.render(marker_glyph)
 
         body_width = list_width - 1
-        title_room = body_width - 2 - meta_segment.length
+        # The row body shape is " <glyph> <title><meta>": leading space, glyph,
+        # space, title (variable), meta segment. 3 fixed chars plus title plus
+        # meta's visible length must equal body_width.
+        title_room = body_width - 3 - meta_plain.length
         title_room = [title_room, 4].max
-        title = title.length > title_room ? "#{title[0, title_room - 1]}…" : title.ljust(title_room)
 
-        body = " #{glyph} #{title}#{meta_segment}"
-        body = body[0, body_width].ljust(body_width)
+        title_text = title_raw.length > title_room ? "#{title_raw[0, title_room - 1]}…" : title_raw
+        title_padded = title_text.ljust(title_room)
 
-        styled_body = active ? RowActiveStyle.render(body) : RowStyle.render(body)
-        "#{marker}#{styled_body}"
+        if active
+          # Active row: single bg-highlight covers the whole line. Inline
+          # foreground colours would fight the highlight, so we keep it flat.
+          body = " #{glyph} #{title_padded}#{meta_plain}"
+          body = body[0, body_width].ljust(body_width)
+          "#{marker}#{RowActiveStyle.render(body)}"
+        else
+          title_styled = colourise_verb_in_title(title_padded)
+          meta_styled = colourise_meta(status_text, duration_text)
+
+          styled_body = " #{glyph} #{title_styled}#{meta_styled}"
+          visible_len = 3 + title_room + meta_plain.length
+          padding = " " * [body_width - visible_len, 0].max
+          "#{marker}#{styled_body}#{padding}"
+        end
+      end
+
+      def colourise_verb_in_title(title_padded)
+        m = title_padded.match(/\A([A-Z]+)(\s.*)\z/m)
+        return title_padded unless m
+
+        style = VerbStyles[m[1]]
+        return title_padded unless style
+
+        "#{style.render(m[1])}#{m[2]}"
+      end
+
+      def colourise_meta(status_text, duration_text)
+        return "" if status_text.empty? && duration_text.empty?
+
+        parts = []
+        parts << status_style_for(status_text).render(status_text) unless status_text.empty?
+        parts << MutedStyle.render(duration_text) unless duration_text.empty?
+        " #{parts.join(" ")}"
+      end
+
+      def status_style_for(text)
+        case text
+        when /\A2\d\d\z/ then StatusOkStyle
+        when /\A3\d\d\z/ then StatusRedirStyle
+        when /\A4\d\d\z/ then StatusWarnStyle
+        when /\A5\d\d\z/ then StatusErrStyle
+        when "ok"        then StatusOkStyle
+        when "stopped"   then StatusErrStyle
+        else MutedStyle
+        end
       end
 
       def format_status(summary)
