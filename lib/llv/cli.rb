@@ -92,6 +92,11 @@ module Llv
       # installing its handlers, so we run Puma on a background thread and
       # install our own traps *after* Puma is up — last-trap-wins.
       Web.set :traps, false
+      # Puma's rack handler auto-loads ./config/puma.rb from CWD by default;
+      # that's the host Rails app's config when llv is invoked from inside
+      # one (Podia's puma.rb requires `barnes`, which isn't in our bundle).
+      # Pass ['-'] to tell Puma to skip the file lookup entirely.
+      Web.set :server_settings, { config_files: ["-"] }
       url = "http://#{@options[:host]}:#{@options[:port]}/"
       puts "llv listening on #{url}"
 
