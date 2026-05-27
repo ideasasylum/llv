@@ -6,6 +6,15 @@ Local log viewer for Rails `development.log`. Tails the file, groups lines by re
 
 This is vide-coded because solving this years-old frustration now only takes 30mins between other work. Feel free to enhance it.
 
+## Screenshots
+
+Web
+<img width="1510" height="852" alt="image" src="https://github.com/user-attachments/assets/2112e0e1-b452-41f1-9257-ba21b1401c22" />
+
+TUI
+<img width="1401" height="884" alt="image" src="https://github.com/user-attachments/assets/be9998b4-1dbf-4d02-9ca6-4974a3bfc443" />
+
+
 ## Setup
 
 In your Rails app, enable tagged-logging with the request id so HTTP lines can be grouped reliably. Edit `config/environments/development.rb`:
