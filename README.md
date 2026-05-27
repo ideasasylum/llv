@@ -105,3 +105,26 @@ bundle exec rake test
 # or:
 bundle exec ruby -Ilib -Itest test/parser_test.rb
 ```
+
+## Releasing to RubyGems
+
+For maintainers. The Rakefile pulls in `bundler/gem_tasks`, which gives you `rake build` and `rake release`.
+
+One-time setup — sign in to RubyGems so credentials land in `~/.gem/credentials`:
+
+```sh
+gem signin
+```
+
+Cutting a new release:
+
+1. Bump `Llv::VERSION` in `lib/llv/version.rb` (`llv.gemspec` reads from there, so it's the single source of truth).
+2. Commit and push the version bump.
+3. `bundle exec rake release` — this builds `pkg/llv-<version>.gem`, tags `v<version>` in git, pushes the tag, then pushes the gem to rubygems.org.
+
+If you want to do it by hand instead:
+
+```sh
+bundle exec rake build           # writes pkg/llv-<version>.gem
+gem push pkg/llv-<version>.gem
+```

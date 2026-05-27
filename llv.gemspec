@@ -1,6 +1,8 @@
+require_relative "lib/llv/version"
+
 Gem::Specification.new do |spec|
   spec.name        = "llv"
-  spec.version     = "0.1.0"
+  spec.version     = Llv::VERSION
   spec.authors     = ["Jamie Lawrence"]
   spec.email       = ["jamie@ideasasylum.com"]
   spec.summary     = "Local Rails log viewer that groups lines by request or job."
