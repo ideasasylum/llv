@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>llv — local log viewer</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header>
+    <h1>llv</h1>
+    <div class="filters">
+      <input type="search" id="filter" placeholder="filter title…" />
+      <div class="kind-toggle" role="group" aria-label="kind filters">
+        <button data-kind="http" class="active" aria-pressed="true">http</button>
+        <button data-kind="job" class="active" aria-pressed="true">jobs</button>
+        <button data-kind="cable" class="active" aria-pressed="true">cable</button>
+      </div>
+      <span class="status" id="status">connecting…</span>
+    </div>
+  </header>
+  <main>
+    <aside id="list" aria-label="requests"></aside>
+    <section id="detail">
+      <div class="empty">select an item on the left</div>
+    </section>
+  </main>
+  <template id="row-template">
+    <button class="row" type="button">
+      <span class="glyph"></span>
+      <span class="title"></span>
+      <span class="meta">
+        <span class="status-pill"></span>
+        <span class="duration"></span>
+        <span class="count"></span>
+      </span>
+    </button>
+  </template>
+  <script src="/app.js"></script>
+</body>
+</html>
