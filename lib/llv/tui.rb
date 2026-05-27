@@ -2,6 +2,7 @@
 
 require "bubbletea"
 require "lipgloss"
+require "set"
 
 module Llv
   module Tui
@@ -29,7 +30,8 @@ module Llv
     class App
       include Bubbletea::Model
 
-      KIND_GLYPHS = { http: "▶", job: "⚙", untagged: "·" }.freeze
+      KIND_GLYPHS = { http: "▶", job: "⚙", cable: "≋", untagged: "·" }.freeze
+      TOGGLEABLE_KINDS = %i[http job cable].freeze
 
       # No padding here — each row already builds itself to the full
       # list_width. Padding would shrink the content area and force lipgloss
@@ -57,6 +59,7 @@ module Llv
         @show_sql_source = true
         @focus = :left
         @detail_scroll = 0
+        @enabled_kinds = TOGGLEABLE_KINDS.to_set
         seed_from_store
       end
 
@@ -118,6 +121,15 @@ module Llv
           @show_sql_source = !@show_sql_source
           @detail_scroll = clamp_scroll(@detail_scroll)
           return [self, nil]
+        when "H"
+          toggle_kind(:http)
+          return [self, nil]
+        when "J"
+          toggle_kind(:job)
+          return [self, nil]
+        when "C"
+          toggle_kind(:cable)
+          return [self, nil]
         end
 
         if @focus == :left
@@ -135,7 +147,7 @@ module Llv
         when "pgup"         then move_selection(-list_height_visible_rows)
         when "pgdown", "pgdn" then move_selection(list_height_visible_rows)
         when "g", "home"    then move_selection_to(0)
-        when "G", "end"     then move_selection_to(@order.length - 1)
+        when "G", "end"     then move_selection_to(visible_order.length - 1)
         when "right", "l", "enter"
           @focus = :right
         end
@@ -157,16 +169,18 @@ module Llv
       end
 
       def move_selection(delta)
-        return if @order.empty?
+        order = visible_order
+        return if order.empty?
 
-        idx = @order.index(@selected) || 0
-        move_selection_to((idx + delta).clamp(0, @order.length - 1))
+        idx = order.index(@selected) || 0
+        move_selection_to((idx + delta).clamp(0, order.length - 1))
       end
 
       def move_selection_to(idx)
-        return if @order.empty?
+        order = visible_order
+        return if order.empty?
 
-        new_selection = @order[idx.clamp(0, @order.length - 1)]
+        new_selection = order[idx.clamp(0, order.length - 1)]
         return if new_selection == @selected
 
         @selected = new_selection
@@ -194,6 +208,32 @@ module Llv
 
       def visible_detail_lines(group)
         (group[:lines] || []).reject { |l| l.type == :sql_source && !@show_sql_source }
+      end
+
+      def visible_order
+        @order.select do |id|
+          summary = @summaries[id]
+          next true unless summary
+          kind = summary[:kind]
+          next true if kind == :untagged
+          @enabled_kinds.include?(kind)
+        end
+      end
+
+      def toggle_kind(kind)
+        if @enabled_kinds.include?(kind)
+          @enabled_kinds.delete(kind)
+        else
+          @enabled_kinds.add(kind)
+        end
+        # If the current selection is now filtered out, move to the nearest
+        # visible item (or clear it).
+        order = visible_order
+        unless order.include?(@selected)
+          @selected = order.first
+          @detail_scroll = 0
+          request_body(@selected) if @selected
+        end
       end
 
       def apply_change(message)
@@ -230,8 +270,12 @@ module Llv
       def header
         title = HeaderStyle.render("llv")
         focus_hint = "[#{@focus == :left ? "LIST" : "DETAIL"}]"
-        keys = @focus == :left ? "↑/↓ select · → focus detail" : "↑/↓ scroll · ← back · PgUp/PgDn"
-        status = SubheaderStyle.render("#{@order.length} items · #{focus_hint} · #{keys} · tab swap · s toggle ↳ · q quit")
+        keys = @focus == :left ? "↑/↓ select · → detail" : "↑/↓ scroll · ← back · PgUp/PgDn"
+        kinds = TOGGLEABLE_KINDS.map { |k| @enabled_kinds.include?(k) ? k.to_s : "·#{k}" }.join("/")
+        total = visible_order.length
+        status = SubheaderStyle.render(
+          "#{total}/#{@order.length} · #{focus_hint} · #{keys} · tab swap · H/J/C toggle #{kinds} · s ↳ · q quit"
+        )
         line = "#{title}  #{status}"
         Lipgloss.place_horizontal(@width, Lipgloss::LEFT, line)
       end
@@ -276,13 +320,14 @@ module Llv
       end
 
       def visible_window(rows)
-        return [] if @order.empty?
+        order = visible_order
+        return [] if order.empty?
 
-        idx = @order.index(@selected) || 0
+        idx = order.index(@selected) || 0
         start = [idx - rows / 2, 0].max
-        finish = [start + rows, @order.length].min
+        finish = [start + rows, order.length].min
         start = [finish - rows, 0].max
-        @order[start...finish]
+        order[start...finish]
       end
 
       def format_row(id)

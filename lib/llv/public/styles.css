@@ -120,6 +120,8 @@ main {
 }
 
 .row[data-kind="job"] .glyph { color: var(--warn); }
+.row[data-kind="cable"] .glyph { color: var(--muted); }
+.row[data-kind="cable"] { opacity: 0.85; }
 
 .row .title {
   white-space: nowrap;

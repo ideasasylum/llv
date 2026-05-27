@@ -104,4 +104,20 @@ class ParserTest < Minitest::Test
     event = @parser.parse("garbage line\n")
     assert_equal :other, event.type
   end
+
+  def test_cable_path_marks_group_as_cable_kind
+    event = @parser.parse("[abcdef12-3456-7890-abcd-ef0123456789] Started GET \"/cable\" for 127.0.0.1 at 2026-05-27 10:23:45 +0000\n")
+    assert_equal :cable, event.group_kind
+    assert_equal "http:abcdef12-3456-7890-abcd-ef0123456789", event.group_id
+  end
+
+  def test_cable_websocket_path_also_marks_as_cable
+    event = @parser.parse("[abcdef12-3456-7890-abcd-ef0123456789] Started GET \"/cable\" [WebSocket] for 127.0.0.1 at 2026-05-27 10:23:45 +0000\n")
+    assert_equal :cable, event.group_kind
+  end
+
+  def test_non_cable_http_stays_http
+    event = @parser.parse("[abcdef12-3456-7890-abcd-ef0123456789] Started GET \"/dashboard\" for 127.0.0.1 at 2026-05-27 10:23:45 +0000\n")
+    assert_equal :http, event.group_kind
+  end
 end

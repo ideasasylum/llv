@@ -10,10 +10,10 @@
     <h1>llv</h1>
     <div class="filters">
       <input type="search" id="filter" placeholder="filter title…" />
-      <div class="kind-toggle" role="tablist">
-        <button data-kind="" class="active">all</button>
-        <button data-kind="http">http</button>
-        <button data-kind="job">jobs</button>
+      <div class="kind-toggle" role="group" aria-label="kind filters">
+        <button data-kind="http" class="active" aria-pressed="true">http</button>
+        <button data-kind="job" class="active" aria-pressed="true">jobs</button>
+        <button data-kind="cable" class="active" aria-pressed="true">cable</button>
       </div>
       <span class="status" id="status">connecting…</span>
     </div>

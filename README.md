@@ -56,14 +56,22 @@ The TUI is a two-pane master/detail with one focused pane at a time. Cursor keys
 | `g` / `Home`                 | first item                    | scroll to top                    |
 | `G` / `End`                  | last item                     | scroll to bottom                 |
 | `s`                          | toggle SQL `↳` source lines   | toggle SQL `↳` source lines      |
+| `H` / `J` / `C`              | toggle http / jobs / cable    | toggle http / jobs / cable       |
 | `q` / `Ctrl-C`               | quit                          | quit                             |
 
 The header shows which pane has focus (`[LIST]` or `[DETAIL]`) and the divider thickens (`│` → `┃`) when the detail pane is active.
 
 ## What you see
 
-- **Left pane** — newest-first list of items. Each item is one HTTP request (with method, path, status, duration) or one ActiveJob run.
+- **Left pane** — newest-first list of items. Each item is one HTTP request (with method, path, status, duration), one ActiveJob run, or one ActionCable (`/cable`) connection.
 - **Right pane** — the log lines that belong to the selected item, with the ANSI colours Rails already emits (bold cyan for SQL labels, bold blue for the SQL itself, etc.). SQL source `↳` lines are revealed alongside their query.
+
+## Filtering noise
+
+ActionCable (`/cable`) requests are very chatty in development and are usually not what you're trying to debug. Each kind (`http`, `jobs`, `cable`) has its own independent toggle:
+
+- **Browser**: three buttons in the header — click one to toggle its requests on/off. They're independent, so "HTTP + Jobs but not Cable" is one click on the Cable button.
+- **TUI**: `H` toggles HTTP, `J` toggles Jobs, `C` toggles Cable. The header shows the current state and the total reflects items visible / items captured.
 
 ## Layout
 

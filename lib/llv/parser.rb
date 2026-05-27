@@ -28,7 +28,9 @@ module Llv
     CLASSIFIERS = [
       [
         :request_started,
-        /\AStarted\s+(?<method>[A-Z]+)\s+"(?<path>[^"]+)"\s+for\s+(?<ip>\S+)\s+at\s+(?<at>.+)\z/
+        # The optional bracketed segment matches `[WebSocket]` for ActionCable
+        # upgrade lines and similar transport markers Rails sometimes emits.
+        /\AStarted\s+(?<method>[A-Z]+)\s+"(?<path>[^"]+)"(?:\s+\[[^\]]+\])?\s+for\s+(?<ip>\S+)\s+at\s+(?<at>.+)\z/
       ],
       [
         :processing,
@@ -101,6 +103,12 @@ module Llv
       group_id, group_kind, title = adjust_for_untagged(group_id, group_kind, title, type, payload)
 
       title ||= derive_title(type, payload)
+
+      # An HTTP request to /cable is ActionCable. Treat it as its own kind so
+      # the UI can filter it out — these connections are long-lived and noisy.
+      if group_kind == :http && cable_path?(title, payload)
+        group_kind = :cable
+      end
 
       Event.new(
         group_id: group_id,
@@ -193,6 +201,11 @@ module Llv
       when :job_performing, :job_performed, :job_enqueued, :job_retry_stopped
         payload[:job]
       end
+    end
+
+    def cable_path?(title, payload)
+      path = payload[:path] || title&.split(" ", 2)&.last
+      path&.start_with?("/cable")
     end
   end
 end
