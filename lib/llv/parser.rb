@@ -100,6 +100,15 @@ module Llv
       group_id, group_kind, title = identify_group(tags)
       type, payload = classify(plain_body)
 
+      # Tags after a request id (`[ActionCable]`, `[queries]`) are part of the
+      # message as far as the reader is concerned, so put them back once the
+      # line has been classified without them.
+      if group_id&.start_with?("http:") && tags.length > 1
+        request_tag_len = tags.first.length + 3 # brackets and trailing space
+        raw_body = raw[request_tag_len..]
+        plain_body = plain[request_tag_len..]
+      end
+
       group_id, group_kind, title = adjust_for_untagged(group_id, group_kind, title, type, payload)
 
       title ||= derive_title(type, payload)
@@ -132,7 +141,7 @@ module Llv
         return ["job:#{job_uuid}", :job, job_class]
       end
 
-      if tags.length == 1 && tags.first.match?(UUID_RE)
+      if tags.first.match?(UUID_RE)
         return ["http:#{tags.first}", :http, nil]
       end
 

@@ -120,4 +120,20 @@ class ParserTest < Minitest::Test
     event = @parser.parse("[abcdef12-3456-7890-abcd-ef0123456789] Started GET \"/dashboard\" for 127.0.0.1 at 2026-05-27 10:23:45 +0000\n")
     assert_equal :http, event.group_kind
   end
+
+  def test_request_id_followed_by_other_tags_groups_with_the_request
+    ["[ActionCable] Broadcasting to account_changes:1: {tables: []}",
+     "[queries]   collection tasks: 4 queries, 6.1 ms in SQL"].each do |message|
+      event = @parser.parse("[abcdef12-3456-7890-abcd-ef0123456789] #{message}\n")
+      assert_equal "http:abcdef12-3456-7890-abcd-ef0123456789", event.group_id
+      assert_equal message, event.plain
+      assert_equal message, event.raw
+    end
+  end
+
+  def test_job_enqueued_inside_a_request_is_still_classified
+    event = @parser.parse("[abcdef12-3456-7890-abcd-ef0123456789] [ActiveJob] Enqueued MailJob (Job ID: 11111111-2222-3333-4444-555555555555) to Async(default)\n")
+    assert_equal "http:abcdef12-3456-7890-abcd-ef0123456789", event.group_id
+    assert_equal :job_enqueued, event.type
+  end
 end
