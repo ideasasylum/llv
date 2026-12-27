@@ -25,6 +25,14 @@ config.log_tags = [:request_id]
 
 ActiveJob lines already carry their own tags, no change needed for those.
 
+If your app uses ActionCable channels, tag their lines too. ActionCable has its own setting, empty by default, and without it everything a channel logs lands in the single "Untagged" item:
+
+```ruby
+config.action_cable.log_tags = [ ->(request) { request.request_id } ]
+```
+
+Channel actions, transmissions and their SQL then appear under the `/cable` connection they belong to. Use the lambda: ActionCable would log a plain `:request_id` as the text `RequestId`.
+
 Install `llv` globally — it's a standalone CLI, not something you bundle into your app. Once published to RubyGems:
 
 ```sh
