@@ -84,7 +84,7 @@ module Llv
             if type == :keepalive
               out << ": keepalive\n\n"
             else
-              data = group.respond_to?(:summary) ? group.summary : { id: group.id }
+              data = group.summary
               out << "event: #{type}\n"
               out << "data: #{JSON.generate(data)}\n\n"
             end

@@ -147,9 +147,8 @@ module Llv
 
     def enforce_limit
       while @order.length > @limit
-        evicted = @order.pop
-        @by_id.delete(evicted)
-        broadcast(:group_evicted, Group.new(id: evicted))
+        evicted = @by_id.delete(@order.pop)
+        broadcast(:group_evicted, evicted)
       end
     end
 

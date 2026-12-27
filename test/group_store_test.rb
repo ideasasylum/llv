@@ -57,6 +57,15 @@ class GroupStoreTest < Minitest::Test
     assert_equal ["GET /4", "GET /3", "GET /2"], summaries.map { |s| s[:title] }
   end
 
+  def test_evicted_groups_can_be_summarised_by_subscribers
+    evicted = []
+    @store.subscribe { |type, group| evicted << group.summary if type == :group_evicted }
+
+    4.times { |i| feed("Started GET \"/#{i}\" for 127.0.0.1 at 2026-01-01 00:00:00 +0000\n") }
+
+    assert_equal ["GET /0"], evicted.map { |s| s[:title] }
+  end
+
   def test_publishes_events_to_subscribers
     events = []
     @store.subscribe { |type, group| events << [type, group.id] }
